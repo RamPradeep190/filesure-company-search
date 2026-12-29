@@ -60,7 +60,8 @@ flowchart LR
 ├── .nvmrc                               # Node 24 LTS pin
 ├── public/
 │   └── scout.svg                        # Static mascot fallback & favicon
-├── ai-chats/                            # Directory for original exported AI conversations
+├── ai-chats/                            # Original exported AI conversations
+│   └── filesure-antigravity-conversation.md
 ├── docs/phase-1/
 │   ├── dataset-audit.md                 # Empirical structure, collisions & edit-distance audit
 │   ├── schema-and-domain-rules.md       # Canonical schema, normalization & 7-tier ranking rules
@@ -151,10 +152,19 @@ Deploy directly from GitHub via Vercel (free Hobby plan) with no environment var
 
 ---
 
+## AI Conversation Exports
+
+Original, unmodified AI conversation history used to build and audit this project is archived in [`ai-chats/`](./ai-chats/README.md):
+
+- [FileSure — Original Antigravity Conversation Export](./ai-chats/filesure-antigravity-conversation.md) — verbatim export of conversation `936eaa12-8576-4bf9-90a3-2e8ae6b91b44` (`18` user prompts, `42` assistant responses/progress updates, `2026-12-28 10:29:04 IST` → `2026-12-29 23:12:15 IST`)
+
+No conversation history has been generated, summarized, or rewritten.
+
+---
+
 ## Known Limitations
 
 - Dataset consists of `600` fictional companies (`companies.csv`); production MCA datasets include `LLPIN`, `&`, non-ASCII characters, and sequential CINs differing by 1 digit (where keeping `cin_fuzzy` verification warnings and tight distance limits is essential).
 - Short 3-character typos (e.g., `"Fds"` for `"Foods"`) and single-token typos beyond edit distance `2` intentionally return zero results to protect precision.
 - Automated Playwright checks were verified in Chromium/Chrome; Firefox and WebKit were not installed locally.
 - The lazy-loaded Three.js `RoundedBoxGeometry` chunk exceeds Vite's default `500 kB` uncompressed warning (`136.89 kB` gzipped) and is loaded asynchronously only when WebGL2 is available and reduced motion is off.
-- `ai-chats/` is intentionally left empty for your own original exported AI conversations.
