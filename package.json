@@ -1,0 +1,46 @@
+{
+  "name": "filesure-company-search",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Disambiguation-focused Indian company search application over companies.csv",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "data:generate": "node scripts/generate-data.ts",
+    "predev": "npm run data:generate",
+    "dev": "vite",
+    "prebuild": "npm run data:generate",
+    "build": "tsc -b && vite build",
+    "pretypecheck": "npm run data:generate",
+    "typecheck": "tsc -b --noEmit",
+    "pretest": "npm run data:generate",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview",
+    "audit:phase1": "python scripts/audit_dataset.py",
+    "verify:e2e": "node scripts/verify-e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "lucide-react": "^1.96.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "csv-parse": "^7.0.3",
+    "playwright": "^1.66.1",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.3.0",
+    "vitest": "^5.1.2"
+  }
+}

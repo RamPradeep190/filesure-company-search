@@ -1,0 +1,793 @@
+{
+  "version": "2.0.0",
+  "dataset": "companies.csv",
+  "notes": "Revised Phase 1 benchmark suite aligned to the simplified 7-tier ranking model, controlled CIN typo tolerance (cin_fuzzy), previous-name collisions, near-identical clusters, and false-positive guards. Executable against the Phase 4 TypeScript search engine.",
+  "cases": [
+    {
+      "id": "CIN-01",
+      "category": "cin_exact",
+      "description": "Exact 21-character company number lookup.",
+      "query": "U61825MH1991PTC101233",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_exact",
+        "isApproximate": false
+      }
+    },
+    {
+      "id": "CIN-02",
+      "category": "cin_formatted",
+      "description": "Lowercase CIN pasted with extra spaces and hyphens resolves as exact match.",
+      "query": "  u91543-wb-1991 ptc 100411  ",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U91543WB1991PTC100411",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_exact",
+        "isApproximate": false
+      }
+    },
+    {
+      "id": "CIN-03",
+      "category": "cin_partial",
+      "description": "Trailing 6-digit registration sequence uniquely identifies a company.",
+      "query": "100000",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U63241UP2023PTC100000",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_partial"
+      }
+    },
+    {
+      "id": "CIN-04",
+      "category": "cin_partial",
+      "description": "CIN prefix including listing prefix, NIC code, and state code.",
+      "query": "U63241UP",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U63241UP2023PTC100000",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_partial"
+      }
+    },
+    {
+      "id": "CIN-05",
+      "category": "cin_typo",
+      "description": "1-character digit substitution recovers target as an explicitly flagged approximate CIN match.",
+      "query": "U61825MH1991PTC101234",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_fuzzy",
+        "isApproximate": true,
+        "editDistance": 1
+      }
+    },
+    {
+      "id": "CIN-06",
+      "category": "cin_typo",
+      "description": "1-character omission (20 chars) recovers target via cin_fuzzy with verification warning.",
+      "query": "U61825MH1991PTC10123",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_fuzzy",
+        "isApproximate": true,
+        "editDistance": 1
+      }
+    },
+    {
+      "id": "CIN-07",
+      "category": "cin_typo",
+      "description": "1-character extra insertion (22 chars) recovers target via cin_fuzzy.",
+      "query": "U61825MH1991PTC1012333",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_fuzzy",
+        "isApproximate": true,
+        "editDistance": 1
+      }
+    },
+    {
+      "id": "CIN-08",
+      "category": "cin_typo",
+      "description": "Adjacent digit transposition (101323 vs 101233) counts as 1 Damerau-Levenshtein edit.",
+      "query": "U61825MH1991PTC101323",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_fuzzy",
+        "isApproximate": true,
+        "editDistance": 1
+      }
+    },
+    {
+      "id": "CIN-09",
+      "category": "cin_typo",
+      "description": "2-edit typo combining letter O in digit slot and adjacent transposition still recovers target.",
+      "query": "U61825MH1991PTC1O1323",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_fuzzy",
+        "isApproximate": true
+      }
+    },
+    {
+      "id": "CIN-10",
+      "category": "cin_typo_ocr",
+      "description": "Multiple OCR lookalikes (l->1, O->0) in numeric CIN slots recover target but remain flagged approximate.",
+      "query": "U61825MHl99lPTClOl233",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "exactCount": 1,
+        "matchField": "company_number",
+        "tier": "cin_fuzzy",
+        "isApproximate": true
+      }
+    },
+    {
+      "id": "CIN-11",
+      "category": "cin_false_positive_guard",
+      "description": "CIN differing by 4 characters in sequence segment exceeds max distance (2) and must return zero results.",
+      "query": "U61825MH1991PTC109999",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "mustExcludeCins": ["U61825MH1991PTC101233"],
+        "state": "zero_results",
+        "guidanceIncludes": "company_number"
+      }
+    },
+    {
+      "id": "CIN-12",
+      "category": "cin_invalid",
+      "description": "Completely non-existent CIN returns zero results with CIN-format guidance.",
+      "query": "U99999XX2025PTC999999",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "state": "zero_results",
+        "guidanceIncludes": "company_number"
+      }
+    },
+    {
+      "id": "CIN-13",
+      "category": "cin_invalid",
+      "description": "Short malformed CIN fragment (15 chars) bypasses cin_fuzzy length gate (19-23) and returns zero results.",
+      "query": "U99999XX2025PTC",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "state": "zero_results",
+        "guidanceIncludes": "company_number"
+      }
+    },
+    {
+      "id": "CUR-01",
+      "category": "current_name_exact",
+      "description": "Exact current name ranks above a different company whose abbreviated old_name shares the same normalized core name.",
+      "query": "Bluepeak Chemicals Private Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "mustIncludeCins": [
+          "U61825MH1991PTC101233",
+          "U17006TN2015PTC180967"
+        ],
+        "exactCount": 2,
+        "matchField": "name",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "CUR-02",
+      "category": "current_name_exact",
+      "description": "Case-insensitive exact lookup with extra internal spaces.",
+      "query": "  sahyadriya   logistics india private limited ",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U20696TG2013PTC100959",
+        "exactCount": 1,
+        "matchField": "name",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "CUR-03",
+      "category": "current_name_collision",
+      "description": "Core name shared by 7 entities across states, suffixes, and India/plain forms; exact full-name matches rank ahead of India-added or PLC variants via precision sub-score.",
+      "query": "Manthan Logistics Private Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1AnyOf": [
+          "U16488TG1997PTC100685",
+          "U41667KA1994PTC104110",
+          "U10578RJ2006PTC147813",
+          "U98736TG2000PTC157129",
+          "U36240MH2012PTC125756"
+        ],
+        "mustIncludeCins": [
+          "U16488TG1997PTC100685",
+          "U41667KA1994PTC104110",
+          "U36240MH2012PTC125756",
+          "U10578RJ2006PTC147813",
+          "U98736TG2000PTC157129",
+          "U42931RJ2008PTC175761",
+          "U10105KL2018PLC137675"
+        ],
+        "minCount": 7
+      }
+    },
+    {
+      "id": "DIS-01",
+      "category": "disambiguation",
+      "description": "Exact duplicate (name, state, status) pair in Tamil Nadu must both appear so incorporated date, capital, old_name, and CIN distinguish them.",
+      "query": "Devgiri Chemicals Private Limited",
+      "filters": { "state": "Tamil Nadu", "status": "Active" },
+      "expected": {
+        "exactCount": 2,
+        "mustIncludeCins": [
+          "U52469TN2007PTC116303",
+          "U82121TN2018PTC174117"
+        ]
+      }
+    },
+    {
+      "id": "DIS-02",
+      "category": "disambiguation",
+      "description": "Largest same-state near-identical cluster (4 Rajasthan Indrayani Chemicals entities spanning India Limited vs Private Limited and Active vs Amalgamated) surfaces Active exact-suffix entities ahead of Amalgamated/India variants.",
+      "query": "Indrayani Chemicals Private Limited",
+      "filters": { "state": "Rajasthan", "status": null },
+      "expected": {
+        "exactCount": 4,
+        "top1AnyOf": [
+          "U56674RJ1991PTC160417",
+          "U28295RJ2014PTC169596"
+        ],
+        "mustIncludeCins": [
+          "U26723RJ1993PLC130688",
+          "U56674RJ1991PTC160417",
+          "U28295RJ2014PTC169596",
+          "U92391RJ2004PTC176994"
+        ]
+      }
+    },
+    {
+      "id": "SFX-01",
+      "category": "suffix_variation",
+      "description": "Abbreviated 'Pvt Ltd' matches 'Private Limited' record ahead of renamed old_name match.",
+      "query": "Zephyrus Logistics Pvt Ltd",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U43191KA2020PTC101644",
+        "mustIncludeCins": [
+          "U43191KA2020PTC101644",
+          "U57492WB1988PTC158362"
+        ],
+        "matchField": "name",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "SFX-02",
+      "category": "suffix_variation",
+      "description": "Dotted abbreviation 'Pvt. Ltd.' matches 'Private Limited' record.",
+      "query": "Bluepeak Chemicals Pvt. Ltd.",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "matchField": "name",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "SFX-03",
+      "category": "suffix_variation",
+      "description": "Omitted legal suffix and omitted 'India' modifier still match target.",
+      "query": "Sahyadriya Logistics",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U20696TG2013PTC100959",
+        "exactCount": 1,
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "SFX-04",
+      "category": "india_parentheses",
+      "description": "Query without parentheses matches '(India)' registered entity.",
+      "query": "Lotusfield Chemicals India Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U79601GJ1996PLC163431",
+        "matchField": "name",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "SFX-05",
+      "category": "india_parentheses",
+      "description": "Query with '(India)' ranks exact '(India)' sibling ahead of plain siblings in same state.",
+      "query": "Jaldhara Infra (India) Private Limited",
+      "filters": { "state": "Rajasthan", "status": null },
+      "expected": {
+        "top1Cin": "U36166RJ1988PTC115755",
+        "mustIncludeCins": [
+          "U36166RJ1988PTC115755",
+          "U94425RJ1996PTC134250",
+          "U35128RJ1992PTC135346"
+        ],
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "SFX-06",
+      "category": "india_parentheses",
+      "description": "Query with 'Ltd.' abbreviation matches 'Limited' public company.",
+      "query": "Girnar Infra (India) Ltd.",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U75355DL2019PLC103562",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "PRT-01",
+      "category": "partial_name",
+      "description": "Reversed core tokens still locate matching company.",
+      "query": "Chemicals Bluepeak",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "PRT-02",
+      "category": "partial_name",
+      "description": "Prefix query on distinctive brand + sector fragment returns matching records.",
+      "query": "Orchidale Elec",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "mustIncludeCins": [
+          "U35223KL2024PLC106439",
+          "U93599UP2012PTC129181",
+          "U21285UP1992PTC156855"
+        ],
+        "minCount": 3,
+        "tier": "current_approx"
+      }
+    },
+    {
+      "id": "PRT-03",
+      "category": "partial_name",
+      "description": "Unique core name with '(India)' found by core name without suffix.",
+      "query": "Everline Infra",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U94447TG1988PTC117947",
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "OLD-01",
+      "category": "old_name",
+      "description": "Unique historical-only old name stored with abbreviated 'Pvt Ltd'.",
+      "query": "Everline Foods Pvt Ltd",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U91543WB1991PTC100411",
+        "matchField": "old_name",
+        "tier": "old_name"
+      }
+    },
+    {
+      "id": "OLD-02",
+      "category": "old_name",
+      "description": "User types full 'Private Limited' when old_name is stored as 'Pvt Ltd'.",
+      "query": "Parvatiya Logistics Private Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U33639UP1993PTC111097",
+        "matchField": "old_name",
+        "tier": "old_name"
+      }
+    },
+    {
+      "id": "OLD-03",
+      "category": "old_name",
+      "description": "Unique historical-only old name stored with full 'Private Limited'.",
+      "query": "Rangoliya Packaging Private Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U58233WB1995PTC123153",
+        "matchField": "old_name",
+        "tier": "old_name"
+      }
+    },
+    {
+      "id": "OLD-04",
+      "category": "old_name_collision",
+      "description": "Exact cross-collision: current 'Udayan Healthcare Limited' entities outrank renamed company whose old_name is 'Udayan Healthcare Limited'.",
+      "query": "Udayan Healthcare Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1AnyOf": [
+          "U42279DL2015PLC104384",
+          "U36867UP2001PLC136990"
+        ],
+        "mustIncludeCins": [
+          "U42279DL2015PLC104384",
+          "U36867UP2001PLC136990",
+          "U86586MH2014PLC102740"
+        ],
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "OLD-05",
+      "category": "old_name_collision",
+      "description": "Same-state cross-collision: current Delhi entity ranks above Strike Off Delhi entity that previously held the exact same name.",
+      "query": "Westbrooke Chemicals Private Limited",
+      "filters": { "state": "Delhi", "status": null },
+      "expected": {
+        "top1Cin": "U16054DL2019PTC160828",
+        "mustIncludeCins": [
+          "U16054DL2019PTC160828",
+          "U76073DL2005PTC175898"
+        ],
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "OLD-06",
+      "category": "old_name_duplicate",
+      "description": "Exact duplicate old_name shared by two renamed companies returns current entity first and both renamed entities with provenance.",
+      "query": "Lotusfield Healthcare Pvt Ltd",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U90022DL2017PTC126578",
+        "mustIncludeCins": [
+          "U90022DL2017PTC126578",
+          "U95186RJ1992PTC115207",
+          "U60065GJ2012PTC149868"
+        ],
+        "minCount": 3
+      }
+    },
+    {
+      "id": "OLD-07",
+      "category": "old_name_collision",
+      "description": "Core-only old_name collision where current company includes 'India' modifier and renamed company's exact old_name omits it.",
+      "query": "Manthan Steels Pvt Ltd",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U87474KA2021PLC101918",
+        "mustIncludeCins": [
+          "U87474KA2021PLC101918",
+          "U42594TN2009PTC114933"
+        ],
+        "tier": "current_name"
+      }
+    },
+    {
+      "id": "TYP-01",
+      "category": "typo",
+      "description": "Single-character deletion in brand word.",
+      "query": "Blupeak Chemicals",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233",
+        "tier": "current_approx"
+      }
+    },
+    {
+      "id": "TYP-02",
+      "category": "typo",
+      "description": "Adjacent transpositions in both brand and sector words.",
+      "query": "Zpehyrus Logsitics",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U43191KA2020PTC101644",
+        "tier": "current_approx"
+      }
+    },
+    {
+      "id": "TYP-03",
+      "category": "typo",
+      "description": "Two-character spelling mistake on long brand word.",
+      "query": "Sayadrya Logistics",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U20696TG2013PTC100959",
+        "tier": "current_approx"
+      }
+    },
+    {
+      "id": "TYP-04",
+      "category": "typo_old_name",
+      "description": "Spelling mistake targeting a historical-only old_name.",
+      "query": "Evrline Fods",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U91543WB1991PTC100411",
+        "matchField": "old_name",
+        "tier": "old_approx"
+      }
+    },
+    {
+      "id": "TYP-05",
+      "category": "false_positive_guard",
+      "description": "Close-word guard: 'Aarohan' vs 'Manthan' (dist 3) and 'Aarohn' vs 'Manthan' (dist 4); typo must match Aarohan Foods and exclude Manthan Foods.",
+      "query": "Aarohn Foods",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "mustIncludeCins": [
+          "U26090DL2003PTC124112",
+          "U30439MH2002PTC168500"
+        ],
+        "mustExcludeCins": [
+          "U48518UP2016PTC119591",
+          "U68654KA1998PTC165486"
+        ]
+      }
+    },
+    {
+      "id": "TYP-06",
+      "category": "false_positive_guard",
+      "description": "Close-word guard: 'Indrayani' vs 'Udayan' (dist 4); typo 'Indryani Chemicals' must exclude Udayan Chemicals.",
+      "query": "Indryani Chemicals",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "mustIncludeCins": [
+          "U56674RJ1991PTC160417",
+          "U28295RJ2014PTC169596"
+        ],
+        "mustExcludeCins": [
+          "U59778KL1992PTC131373",
+          "U35214WB2011PLC148361",
+          "U25735TG2009PTC167815"
+        ]
+      }
+    },
+    {
+      "id": "TYP-07",
+      "category": "false_positive_guard",
+      "description": "Close-word guard: 'Kaveriya' vs 'Parvatiya' (dist 4); typo 'Kavriya Foods' must exclude Parvatiya Foods.",
+      "query": "Kavriya Foods",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "mustIncludeCins": [
+          "U62755UP2012PTC104658",
+          "U93910KA2020PTC106165",
+          "U86838GJ2023PLC122194"
+        ],
+        "mustExcludeCins": [
+          "U24501GJ2001PTC128085",
+          "U82483KL1990PLC168637"
+        ]
+      }
+    },
+    {
+      "id": "TYP-08",
+      "category": "false_positive_guard",
+      "description": "Close-sector guard: 'Agro' vs 'Infra' (dist 4); transposition 'Bluepeak Argo' must match Bluepeak Agro and exclude Bluepeak Infra.",
+      "query": "Bluepeak Argo",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U75012KL1992PLC179597",
+        "mustExcludeCins": [
+          "U26441RJ1988PLC100137",
+          "U20298TN2003PTC150690",
+          "U86225WB2009PTC173706"
+        ]
+      }
+    },
+    {
+      "id": "FLT-01",
+      "category": "filters",
+      "description": "Filter by State and Status narrows multi-hit core group cleanly.",
+      "query": "Manthan Logistics",
+      "filters": { "state": "Rajasthan", "status": "Active" },
+      "expected": {
+        "top1Cin": "U10578RJ2006PTC147813",
+        "exactCount": 1
+      }
+    },
+    {
+      "id": "FLT-02",
+      "category": "filters",
+      "description": "State-only and Status-only browsing with empty query returns all matching records in that slice.",
+      "query": "",
+      "filters": { "state": "Telangana", "status": "Active" },
+      "expected": {
+        "state": "filtered_browse"
+      }
+    },
+    {
+      "id": "FLT-03",
+      "category": "filter_conflict",
+      "description": "Filter hides real matches: Bluepeak Chemicals exists in Maharashtra and Tamil Nadu (old_name), not Karnataka.",
+      "query": "Bluepeak Chemicals",
+      "filters": { "state": "Karnataka", "status": null },
+      "expected": {
+        "exactCount": 0,
+        "minUnfilteredCount": 2,
+        "state": "filtered_out"
+      }
+    },
+    {
+      "id": "FLT-04",
+      "category": "filter_conflict",
+      "description": "Status filter hides a real match: Sahyadriya Logistics is Strike Off, not Active.",
+      "query": "Sahyadriya Logistics",
+      "filters": { "state": "Telangana", "status": "Active" },
+      "expected": {
+        "exactCount": 0,
+        "minUnfilteredCount": 1,
+        "state": "filtered_out"
+      }
+    },
+    {
+      "id": "GEN-01",
+      "category": "generic_noise",
+      "description": "Legal-suffix-only query must not trigger noisy 506-row dump; prompts user for distinctive name or CIN.",
+      "query": "Private Limited",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "state": "guidance_or_broad",
+        "mustNotCrash": true
+      }
+    },
+    {
+      "id": "GEN-02",
+      "category": "generic_noise",
+      "description": "Sector-only query returns matching sector companies cleanly with deterministic tie-breaking.",
+      "query": "Chemicals",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "minCount": 65,
+        "mustNotCrash": true
+      }
+    },
+    {
+      "id": "ZERO-01",
+      "category": "zero_results",
+      "description": "Valid vocabulary pair that never appears together returns zero results (no OR-fallback flood).",
+      "query": "Nilgirica Software",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "state": "zero_results"
+      }
+    },
+    {
+      "id": "ZERO-02",
+      "category": "zero_results",
+      "description": "Completely unrelated real-world company name returns zero results with actionable suggestions.",
+      "query": "Infosys Technologies",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "state": "zero_results"
+      }
+    },
+    {
+      "id": "EDGE-01",
+      "category": "edge_input",
+      "description": "Empty query with no filters shows initial welcome/guidance state.",
+      "query": "",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "EDGE-02",
+      "category": "edge_input",
+      "description": "Whitespace-only query treated identically to empty query.",
+      "query": "   \t  \n  ",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "EDGE-03",
+      "category": "edge_input",
+      "description": "Symbols-only query returns clear invalid/no-searchable-characters guidance.",
+      "query": "!!!@@@###$$$",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "state": "invalid_input"
+      }
+    },
+    {
+      "id": "EDGE-04",
+      "category": "edge_input",
+      "description": "Single-character query avoids fuzzy explosion and handles gracefully.",
+      "query": "Z",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "mustNotCrash": true
+      }
+    },
+    {
+      "id": "EDGE-05",
+      "category": "edge_input",
+      "description": "HTML/script payload is treated strictly as literal plain text with zero execution.",
+      "query": "<script>alert(1)</script>",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "mustNotCrash": true,
+        "renderAsPlainText": true
+      }
+    },
+    {
+      "id": "EDGE-06",
+      "category": "edge_input",
+      "description": "SQL-injection-like string is treated strictly as literal plain text.",
+      "query": "' OR 1=1 --",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "exactCount": 0,
+        "mustNotCrash": true
+      }
+    },
+    {
+      "id": "EDGE-07",
+      "category": "edge_input",
+      "description": "Regex metacharacters must never throw a RegExp syntax error.",
+      "query": "(India)+.*[a-z]?[",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "mustNotCrash": true
+      }
+    },
+    {
+      "id": "EDGE-08",
+      "category": "edge_input",
+      "description": "Emoji mixed with valid brand+sector still recovers matching company cleanly after stripping non-alphanumerics.",
+      "query": "🏢 Bluepeak Chemicals",
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "top1Cin": "U61825MH1991PTC101233"
+      }
+    },
+    {
+      "id": "EDGE-09",
+      "category": "edge_input_long",
+      "description": "Extremely long input (5000+ chars) is bounded safely with clear user notice, zero freeze, and zero layout break.",
+      "queryRepeat": { "text": "A", "count": 5000 },
+      "filters": { "state": null, "status": null },
+      "expected": {
+        "state": "input_too_long",
+        "maxQueryLength": 120,
+        "mustNotCrash": true
+      }
+    }
+  ]
+}

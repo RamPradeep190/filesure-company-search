@@ -1,0 +1,261 @@
+.tour #about {
+  background:
+    radial-gradient(ellipse at 50% 65%, #dfedff, transparent 68%), #f9fbff;
+  color: #0e234d;
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - 74px);
+}
+.aboutInner {
+  width: min(1100px, 89vw);
+  padding: 70px 0;
+  text-align: center;
+}
+.aboutInner small {
+  font-size: 12px;
+  letter-spacing: 0.13em;
+  font-weight: 680;
+  text-transform: uppercase;
+  color: #235aca;
+}
+.aboutInner h2 {
+  font-size: clamp(38px, 4.7vw, 68px);
+  letter-spacing: -0.056em;
+  line-height: 1.1;
+  margin: 15px 0;
+}
+.aboutInner em {
+  font-style: normal;
+  color: var(--blue);
+}
+.aboutInner p {
+  max-width: 585px;
+  margin: auto;
+  line-height: 1.6;
+  font-size: 18px;
+  color: #475c7b;
+}
+.aboutInner .demoNote {
+  font-size: 13px;
+  margin-top: 40px;
+}
+.deck {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(14px, 2vw, 28px);
+  margin-top: 48px;
+}
+.cardSpace {
+  perspective: 1000px;
+  --card: #fff;
+  --fg: #0e234d;
+  --accent: #2362ef;
+  --shade: #d8e5fb;
+}
+.cardSpace:nth-child(2) {
+  --card: linear-gradient(130deg, #367cff, #144ad1);
+  --fg: white;
+  --accent: white;
+  --shade: #123cb3;
+}
+.cardSpace:nth-child(3) {
+  --card: linear-gradient(135deg, #d7fbf3, #b7efe8);
+  --accent: #00746e;
+  --shade: #8cdbce;
+}
+.roleCard,
+.turn,
+.face {
+  display: block;
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  height: 100%;
+  border-radius: 24px;
+}
+.roleCard,
+.roleCard:hover {
+  height: 310px;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.18s ease-out;
+  color: var(--fg);
+  text-align: left;
+}
+.turn {
+  transition: transform 0.6s cubic-bezier(0.2, 0.72, 0.25, 1);
+}
+.roleCard[aria-expanded="true"] .turn {
+  transform: rotateY(180deg);
+}
+.face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(18px, 2.3vw, 34px);
+  background: var(--card);
+  box-shadow:
+    0 5px var(--shade),
+    0 18px 36px #153c8214,
+    inset 0 1px 2px #ffffff99;
+}
+.face.reverse {
+  transform: rotateY(180deg);
+  padding-top: 48px;
+}
+.face strong {
+  display: block;
+  letter-spacing: -0.04em;
+  font-size: clamp(20px, 1.85vw, 26px);
+  line-height: 1.12;
+  margin-bottom: 12px;
+}
+.face > span:not(.token) {
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 450;
+}
+.face .switch {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 31px;
+  height: 31px;
+  border: 1px solid currentColor;
+  padding: 6px;
+  border-radius: 50%;
+  color: var(--accent);
+}
+.token {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #4796ff, #154ce1);
+  box-shadow:
+    0 5px #0e44bf,
+    0 12px 18px #163d9133,
+    inset 0 2px 3px #ffffffaf;
+  transform: translateZ(8px) rotate(-9deg);
+  margin-bottom: 31px;
+  color: white;
+}
+.roleCard .token svg {
+  color: inherit;
+  width: 36px;
+  height: 36px;
+}
+.cardSpace:nth-child(2) .token {
+  color: #245fe3;
+  background: white;
+  box-shadow:
+    0 5px #bad0ff,
+    0 12px 18px #12327b55;
+  transform: translateZ(8px) rotate(7deg);
+}
+.cardSpace:nth-child(3) .token {
+  background: linear-gradient(140deg, #28c6ad, #048e84);
+  box-shadow:
+    0 5px #057067,
+    0 12px 18px #084b4933;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landed .cardSpace {
+    animation: land 0.85s both;
+  }
+  .landed .cardSpace:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  .landed .cardSpace:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+  @keyframes land {
+    0% {
+      opacity: 0;
+      transform: translateY(-110px) rotate(-7deg);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(10px);
+    }
+    80% {
+      transform: translateY(-5px);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roleCard,
+  .roleCard:hover {
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .aboutInner {
+    padding: 48px 0;
+  }
+  .aboutInner p {
+    font-size: 16px;
+  }
+  .deck {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+    margin: 28px auto 0;
+    gap: 18px;
+  }
+  .roleCard,
+  .roleCard:hover {
+    height: 165px;
+  }
+  .face {
+    padding: 15px 38px 15px 82px;
+  }
+  .face.reverse {
+    padding: 15px 38px 15px 17px;
+  }
+  .face strong {
+    font-size: 19px;
+    margin-bottom: 7px;
+  }
+  .face > span:not(.token) {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .token {
+    position: absolute;
+    left: 16px;
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    margin: 0;
+  }
+  .roleCard .token svg {
+    color: inherit;
+    width: 26px;
+    height: 26px;
+  }
+  .face .switch {
+    top: 12px;
+    right: 10px;
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+  }
+}
+@media (max-width: 460px) {
+  header nav button {
+    font-size: clamp(11px, 3.2vw, 13px);
+    padding: 8px 1.7vw;
+  }
+}
+@media (max-width: 350px) {
+  .roleCard,
+  .roleCard:hover {
+    height: 185px;
+  }
+}
